@@ -1,0 +1,24 @@
+'use strict';
+const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)],video=$('#build'),visual=$('.visual');
+// The copy, navigation and buttons are ordinary visible HTML. Animation never gates input or layout.
+const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');let settled=false,failTimer;
+function still(){if(settled)return;settled=true;clearTimeout(failTimer);video.pause();visual.classList.add('still')}
+function completed(){if(settled)return;settled=true;clearTimeout(failTimer);/* Keep the exact last decoded frame, in the same element. */}
+video.muted=true;video.playsInline=true;video.addEventListener('ended',completed,{once:true});video.addEventListener('error',still,{once:true});motionPreference.addEventListener?.('change',e=>{if(e.matches)still()});
+function startBuild(){if(settled)return;if(motionPreference.matches){still();return}video.src='assets/assembly.mp4';failTimer=setTimeout(()=>{if(!settled)still()},9000);const promise=video.play();if(promise&&promise.catch)promise.catch(still)}
+if(motionPreference.matches){still()}else{requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(startBuild,650)))}
+const det=[['Венец над входом','На круглом медальоне лежит объёмная золотистая корона. По краям обода виден ряд маленьких заклёпок.','crown','Золотистый венец с заклёпками на круглом медальоне'],['Кровля в несколько ярусов','Скаты спускаются от высоких глав к боковым пристройкам. Два выступающих покрытия меняют силуэт храма, когда смотришь на него сбоку.','roof','Скаты, ярусы и покрытия боковых выступов'],['Крытое крыльцо','У входа видны деревянные столбы и перила. Крыша повторяет направление лестницы, связывая открытое крыльцо со срубом.','porch','Крытый деревянный вход с колоннами и лестницей']];all('[data-detail]').forEach((b,i)=>b.onclick=()=>{all('[data-detail]').forEach((o,j)=>o.setAttribute('aria-pressed',j===i));let d=det[i];$('#detail-heading').textContent=d[0];$('#detail-copy').textContent=d[1];$('#detail-img').src='assets/'+d[2]+'.webp';$('#detail-img').alt=d[3]});
+const modal=$('#modal'),inside=$('#modal-inner');let activeOpener=null;function openDialog(html,opener){activeOpener=opener||document.activeElement;inside.innerHTML=html;if(!modal.open)modal.showModal();$('#close').focus({preventScroll:true})}$('#close').onclick=()=>modal.close();modal.addEventListener('close',()=>activeOpener?.focus({preventScroll:true}));modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});all('[data-social]').forEach(b=>b.onclick=()=>{openDialog('<p class="eyebrow">Контакты</p><h2 id="modal-title">На связи</h2><p>Здесь появятся официальные страницы проекта.</p><div class="social-list">'+['Telegram','WhatsApp','ВКонтакте'].map(n=>`<button type="button" data-network="${n}"><strong>${n}</strong><span class="small">Скоро</span></button>`).join('')+'</div><p class="notice" id="network-note" aria-live="polite" hidden></p>',b);all('[data-network]').forEach(n=>n.onclick=()=>{let note=$('#network-note');note.hidden=false;note.textContent='Ссылка на '+n.dataset.network+' пока не добавлена.'})});
+let selected='500';const fmt=n=>new Intl.NumberFormat('ru-RU').format(n)+' ₽';const value=()=>selected==='custom'?(/^\d{1,9}$/.test($('#custom').value.trim())?Number($('#custom').value.trim()):0):Number(selected);function caption(){let n=value();$('#submit').textContent=n>0?'Поддержать на '+fmt(n):'Продолжить';$('#error').hidden=true}all('[data-amt]').forEach(b=>b.onclick=()=>{selected=b.dataset.amt;all('[data-amt]').forEach(o=>o.setAttribute('aria-pressed',o===b));$('.custom').hidden=selected!=='custom';if(selected==='custom')$('#custom').focus({preventScroll:true});caption()});$('#custom').oninput=caption;$('#give').onsubmit=e=>{e.preventDefault();let n=value();if(n<1){$('#error').hidden=false;$('#custom').focus();return}openDialog(`<p class="eyebrow">Пробный шаг</p><h2 id="modal-title">Вы выбрали ${fmt(n)}</h2><p>Это демонстрация. Деньги не списаны, платёж не создан. Здесь появятся реквизиты, когда сбор откроется.</p><button class="btn primary" type="button" id="done">Понятно</button>`,$('#submit'));$('#done').onclick=()=>modal.close()};
+
+// A grouped <details> can remove a tall earlier article above the clicked row.
+// Keep the newly opened headline and its beginning in the visitor's viewport.
+all('.entry').forEach(entry=>entry.addEventListener('toggle',()=>{
+  if(!entry.open)return;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(!entry.open)return;
+    const top=entry.querySelector('summary').getBoundingClientRect().top;
+    const margin=window.innerWidth<=650?14:28;
+    if(top<margin-1)window.scrollBy({top:top-margin,behavior:'instant'});
+  }));
+}));
